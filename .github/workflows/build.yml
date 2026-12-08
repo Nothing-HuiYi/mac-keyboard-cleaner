@@ -1,0 +1,45 @@
+# 自动编译：
+#   • 每次推送到 main 或提交 Pull Request：编译一次，检查代码能否通过编译，
+#     编译好的 App 可以在 Actions 页面的「Artifacts」里下载
+#   • 推送 v 开头的标签（例如 v1.0.0）：编译后自动创建 Release，并附上 KeyboardCleaner.zip
+name: 构建
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: 获取代码
+        uses: actions/checkout@v6
+
+      - name: 编译通用版 App（Apple 芯片 + Intel）
+        run: bash build.command
+
+      - name: 打包
+        run: ditto -c -k --keepParent "键盘清洁.app" KeyboardCleaner.zip
+
+      - name: 上传构建产物
+        uses: actions/upload-artifact@v6
+        with:
+          name: KeyboardCleaner
+          path: KeyboardCleaner.zip
+
+      - name: 发布 Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" KeyboardCleaner.zip \
+            --title "键盘清洁 $GITHUB_REF_NAME" \
+            --notes "下载 KeyboardCleaner.zip，解压后把「键盘清洁.app」拖进「应用程序」文件夹。需要 macOS 12 或更新版本。
+
+          本应用没有经过 Apple 公证：第一次打开如果被拦截，请到「系统设置 → 隐私与安全性」页面底部点「仍要打开」，然后按提示开启「辅助功能」权限。"

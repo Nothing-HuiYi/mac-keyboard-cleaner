@@ -1,0 +1,6 @@
+# 编译生成的 App 和打包文件（用 build.command 随时可以重新生成）
+*.app
+*.zip
+
+# macOS 系统文件
+.DS_Store
